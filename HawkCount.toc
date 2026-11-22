@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: HawkCount
+## Notes: Shows how many Summon Hawks are active on your Summon Hawk action buttons. /hawkcount config for font and size, /hawkcount debug for diagnostics.
+## Version: 0.5.0
+## Author: ketsugi
+## SavedVariables: HawkCountDB
+## OptionalDeps: LibSharedMedia-3.0
+
+Core.lua
+HawkCount.lua
+Options.lua
