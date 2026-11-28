@@ -15,7 +15,7 @@ A feature that needs its own space on screen belongs in a different addon. For h
 
 Wrap new user-facing text in `L["..."]`, using the English text as the key, and add it to `Locales/enUS.lua`. `/hawkcount debug` output stays in English so that bug reports are readable.
 
-To add a language, create `Locales/<locale>.lua` that returns early unless `GetLocale()` matches, and overrides entries in `ns.L`. List it in `HawkCount.toc` after `Locales\enUS.lua` and before `Core.lua`, which reads some strings as it loads.
+To add a language, create `Locales/<locale>.lua` that returns early unless `GetLocale()` matches, and overrides entries in `ns.L`. List it in `HawkCount.toc` after `Locales\enUS.lua` and before `Core.lua`, which reads some strings as it loads. For the addon list description, add a `## Notes-<locale>:` line to `HawkCount.toc`, below `## Notes:`.
 
 ## Tests
 
