@@ -94,7 +94,12 @@ local function newEnv(opts)
         function f:IsShown() return self.shown end
         function f:GetName() return self.name end
         function f:GetAttribute(k) return self.attrs and self.attrs[k] end
-        function f:CreateFontString() self.fs = fontString(); return self.fs end
+        function f:CreateFontString()
+            self.fs = fontString()
+            self.strings = self.strings or {}
+            self.strings[#self.strings + 1] = self.fs
+            return self.fs
+        end
         function f:CreateTexture() return setmetatable({}, permissive) end
         return f
     end
@@ -198,10 +203,13 @@ local function newEnv(opts)
     end
 
     local ns = {}
-    for _, file in ipairs({ "Core.lua", "HawkCount.lua", "Options.lua" }) do
+    for _, file in ipairs({ "Locales/enUS.lua", "Core.lua", "HawkCount.lua", "Options.lua" }) do
         local chunk = assert(loadfile(file))
         setfenv(chunk, G)
         chunk("HawkCount", ns)
+        if file == "Locales/enUS.lua" then
+            for key, value in pairs(opts.strings or {}) do ns.L[key] = value end
+        end
     end
     env.ns = ns
 
@@ -835,6 +843,81 @@ test("shouldSyncTheControlsWhenThePanelOpens", function()
     panel.scripts.OnShow(panel)
     eq(fontMenu(env) ~= before, true)
     eq(env.slider().value, 30)
+end)
+
+local function read(path)
+    local f = assert(io.open(path))
+    local s = f:read("*a")
+    f:close()
+    return s
+end
+
+local function labels(env)
+    local seen = {}
+    for _, f in ipairs(env.frames) do
+        for _, fs in ipairs(f.strings or {}) do seen[fs.text or ""] = true end
+    end
+    return seen
+end
+
+test("shouldShowTranslatedPanelLabels", function()
+    local env = login({ strings = { Font = "Schrift", Size = "Größe", Corner = "Ecke" } })
+    local seen = labels(env)
+    eq(seen["Schrift"], true)
+    eq(seen["Größe"], true)
+    eq(seen["Ecke"], true)
+end)
+
+test("shouldShowTranslatedCornerAndFontNames", function()
+    local env = login({ strings = { ["Top left"] = "Oben links", ["Game default"] = "Spielstandard" } })
+    eq(env.dropdown(2).root.entries[1].text, "Oben links")
+    eq(fontMenu(env).entries[1].text, "Spielstandard")
+    eq(fontMenu(env).entries[1].isSelected(), true)
+end)
+
+test("shouldPrintTheTranslatedHelpLine", function()
+    local key = "HawkCount: shows active Summon Hawks on your Summon Hawk buttons. /hawkcount config for font, size and corner, /hawkcount debug for diagnostics."
+    local env = login({ strings = { [key] = "Hilfe" } })
+    env.G.SlashCmdList.HAWKCOUNT("")
+    eq(env.printed[#env.printed], "Hilfe")
+end)
+
+test("shouldPrintTheTranslatedErrorPrefix", function()
+    local env = login({ strings = { ["HawkCount error:"] = "HawkCount-Fehler:" } }, function(e)
+        e.G.UnitClass = function() error("boom") end
+    end)
+    eq(table.concat(env.printed, "\n"):find("HawkCount-Fehler:", 1, true) ~= nil, true)
+end)
+
+test("shouldPrintTheTranslatedMessageWhenTheOptionsPanelIsUnavailable", function()
+    local key = "HawkCount: the options panel isn't available on this client."
+    local env = login({ strings = { [key] = "Kein Optionsfenster" } }, function(e) e.G.Settings = nil end)
+    env.G.SlashCmdList.HAWKCOUNT("config")
+    eq(env.printed[#env.printed], "Kein Optionsfenster")
+end)
+
+test("shouldFallBackToTheEnglishKeyWhenAStringIsMissing", function()
+    local env = login()
+    eq(env.ns.L["Not translated"], "Not translated")
+end)
+
+test("shouldListEveryUsedStringInTheEnglishLocale", function()
+    local ns = {}
+    assert(loadfile("Locales/enUS.lua"))("HawkCount", ns)
+    local used = 0
+    for _, file in ipairs({ "Core.lua", "HawkCount.lua", "Options.lua" }) do
+        for key in read(file):gmatch('L%["(.-)"%]') do
+            used = used + 1
+            eq(rawget(ns.L, key), key, file)
+        end
+    end
+    eq(used > 0, true, "no localized strings found")
+end)
+
+test("shouldLoadTheLocaleBeforeTheCode", function()
+    local toc = read("HawkCount.toc")
+    local locale = toc:find("Locales\\enUS.lua", 1, true)
+    eq(locale ~= nil and locale < toc:find("\nCore.lua", 1, true), true)
 end)
 
 print(("%d passed, %d failed"):format(passed, failed))
