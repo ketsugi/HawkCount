@@ -17,6 +17,7 @@ local function eq(actual, expected, msg)
 end
 
 local ns = {}
+assert(loadfile("Locales/enUS.lua"))("HawkCount", ns)
 assert(loadfile("Core.lua"))("HawkCount", ns)
 local Core = ns.Core
 

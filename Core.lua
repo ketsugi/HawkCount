@@ -1,5 +1,6 @@
 local _, ns = ...
 
+local L = ns.L
 local Core = {}
 ns.Core = Core
 
@@ -94,7 +95,7 @@ end
 Core.DEFAULT_SIZE = 14
 Core.MIN_SIZE = 8
 Core.MAX_SIZE = 40
-Core.DEFAULT_FONT_NAME = "Game default"
+Core.DEFAULT_FONT_NAME = L["Game default"]
 Core.BUILTIN_FONTS = {
     { name = "Friz Quadrata", path = "Fonts\\FRIZQT__.TTF" },
     { name = "Arial Narrow", path = "Fonts\\ARIALN.TTF" },
@@ -135,10 +136,10 @@ end
 
 Core.DEFAULT_CORNER = "BOTTOMRIGHT"
 Core.CORNERS = {
-    { point = "TOPLEFT", name = "Top left", x = 2, y = -2 },
-    { point = "TOPRIGHT", name = "Top right", x = -2, y = -2 },
-    { point = "BOTTOMLEFT", name = "Bottom left", x = 2, y = 2 },
-    { point = "BOTTOMRIGHT", name = "Bottom right", x = -2, y = 2 },
+    { point = "TOPLEFT", name = L["Top left"], x = 2, y = -2 },
+    { point = "TOPRIGHT", name = L["Top right"], x = -2, y = -2 },
+    { point = "BOTTOMLEFT", name = L["Bottom left"], x = 2, y = 2 },
+    { point = "BOTTOMRIGHT", name = L["Bottom right"], x = -2, y = 2 },
 }
 
 local function FindCorner(point)

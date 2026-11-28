@@ -1,5 +1,6 @@
 local _, ns = ...
 local Core = ns.Core
+local L = ns.L
 
 local PREVIEW_SIZE = 14
 local MENU_HEIGHT = 250
@@ -82,11 +83,11 @@ function ns.BuildOptions()
     title:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -16)
     title:SetText("HawkCount")
 
-    Label(panel, "Font", -60)
+    Label(panel, L["Font"], -60)
     local fontDropdown = Dropdown(panel, -80, FillFonts)
-    Label(panel, "Size", -130)
+    Label(panel, L["Size"], -130)
     local slider = SizeSlider(panel, -150)
-    Label(panel, "Corner", -190)
+    Label(panel, L["Corner"], -190)
     local cornerDropdown = Dropdown(panel, -210, FillCorners)
 
     panel:SetScript("OnShow", function()
@@ -104,6 +105,6 @@ function ns.OpenOptions()
     if ns.category and Settings and Settings.OpenToCategory then
         Settings.OpenToCategory(ns.category:GetID())
     else
-        print("HawkCount: the options panel isn't available on this client.")
+        print(L["HawkCount: the options panel isn't available on this client."])
     end
 end

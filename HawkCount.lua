@@ -1,5 +1,6 @@
 local _, ns = ...
 local Core = ns.Core
+local L = ns.L
 
 local NUM_TOTEMS = MAX_TOTEMS or 4
 local TICK = 0.25
@@ -23,7 +24,7 @@ local function SafeCall(fn, ...)
     local ok, err = pcall(fn, ...)
     if not ok and not errored then
         errored = true
-        print("|cffff5555HawkCount error:|r " .. tostring(err))
+        print("|cffff5555" .. L["HawkCount error:"] .. "|r " .. tostring(err))
     end
 end
 
@@ -299,6 +300,6 @@ SlashCmdList.HAWKCOUNT = function(input)
     elseif cmd == "config" or cmd == "options" then
         if ns.OpenOptions then SafeCall(ns.OpenOptions) end
     else
-        print("HawkCount: shows active Summon Hawks on your Summon Hawk buttons. /hawkcount config for font and size, /hawkcount debug for diagnostics.")
+        print(L["HawkCount: shows active Summon Hawks on your Summon Hawk buttons. /hawkcount config for font, size and corner, /hawkcount debug for diagnostics."])
     end
 end
