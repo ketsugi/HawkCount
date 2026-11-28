@@ -8,7 +8,9 @@ Hawks occupy totem slots, so the addon reads them with `GetTotemInfo` and falls 
 
 ## Options
 
-`/hawkcount config` opens the panel: font (LibSharedMedia fonts if you have it, each shown in its own face), size and which corner of the button the number sits in.
+`/hawkcount config` opens the panel: font (LibSharedMedia fonts if you have it, each shown in its own face), size, which corner of the button the number sits in, and whether the button flashes when a hawk is expiring.
+
+In the last 3 seconds of the hawk closest to expiring, an orange border pulses around the button. It is on by default.
 
 `/hawkcount debug` prints the totem slots, tracked hawks and the buttons it found.
 

@@ -100,7 +100,30 @@ local function newEnv(opts)
             self.strings[#self.strings + 1] = self.fs
             return self.fs
         end
-        function f:CreateTexture() return setmetatable({}, permissive) end
+        function f:CreateTexture()
+            local tex = setmetatable({ shown = true, plays = 0, playing = false }, permissive)
+            function tex:Show() self.shown = true end
+            function tex:Hide() self.shown = false end
+            function tex:SetTexture(path) self.path = path end
+            function tex:SetSize(w, h) self.width, self.height = w, h end
+            function tex:CreateAnimationGroup()
+                local group = setmetatable({}, permissive)
+                function group:CreateAnimation() return setmetatable({}, permissive) end
+                function group:Play() tex.playing = true; tex.plays = tex.plays + 1 end
+                function group:Stop() tex.playing = false end
+                function group:IsPlaying() return tex.playing end
+                return group
+            end
+            self.textures = self.textures or {}
+            self.textures[#self.textures + 1] = tex
+            return tex
+        end
+        function f:GetWidth() return self.width or 36 end
+        function f:GetParent() return self.parent end
+        if kind == "CheckButton" then
+            function f:SetChecked(v) self.checked = v and true or false end
+            function f:GetChecked() return self.checked end
+        end
         return f
     end
 
@@ -876,7 +899,7 @@ test("shouldShowTranslatedCornerAndFontNames", function()
 end)
 
 test("shouldPrintTheTranslatedHelpLine", function()
-    local key = "HawkCount: shows active Summon Hawks on your Summon Hawk buttons. /hawkcount config for font, size and corner, /hawkcount debug for diagnostics."
+    local key = "HawkCount: shows active Summon Hawks on your Summon Hawk buttons. /hawkcount config for font, size, corner and flashing, /hawkcount debug for diagnostics."
     local env = login({ strings = { [key] = "Hilfe" } })
     env.G.SlashCmdList.HAWKCOUNT("")
     eq(env.printed[#env.printed], "Hilfe")
@@ -918,6 +941,140 @@ test("shouldLoadTheLocaleBeforeTheCode", function()
     local toc = read("HawkCount.toc")
     local locale = toc:find("Locales\\enUS.lua", 1, true)
     eq(locale ~= nil and locale < toc:find("\nCore.lua", 1, true), true)
+end)
+
+local function glow(env, btn)
+    for _, f in ipairs(env.frames) do
+        if f.parent == btn and f.textures then return f.textures[1] end
+    end
+end
+
+local function flashing(env)
+    local g = glow(env, env.G.ActionButton1)
+    return g ~= nil and g.shown and g.playing
+end
+
+local function checkbox(env)
+    for _, f in ipairs(env.frames) do
+        if f.kind == "CheckButton" then return f end
+    end
+end
+
+local function oneHawk(opts, setup)
+    local env = login(opts, function(e) hawkButton(e); if setup then setup(e) end end)
+    env.cast()
+    env.tick()
+    return env
+end
+
+test("shouldNotFlashWhileTheHawkHasTimeLeft", function()
+    local env = oneHawk()
+    env.advance(14)
+    eq(flashing(env), false)
+end)
+
+test("shouldFlashTheOrangeBorderInTheLastThreeSeconds", function()
+    local env = oneHawk()
+    env.advance(15.5)
+    eq(flashing(env), true)
+    local g = glow(env, env.G.ActionButton1)
+    eq(g.path, "Interface\\Buttons\\UI-ActionButton-Border")
+    eq(math.floor(g.width + 0.5), 61)
+end)
+
+test("shouldNotRestartThePulseOnEveryTick", function()
+    local env = oneHawk()
+    env.advance(15.5)
+    env.tick()
+    env.tick()
+    eq(glow(env, env.G.ActionButton1).plays, 1)
+end)
+
+test("shouldResumeThePulseWhenTheGameStopsIt", function()
+    local env = oneHawk()
+    env.advance(15.5)
+    glow(env, env.G.ActionButton1).playing = false
+    env.tick()
+    eq(flashing(env), true)
+end)
+
+test("shouldSyncTheFlashCheckboxWhenThePanelOpens", function()
+    local env = login()
+    env.ns.SetFlash(false)
+    local panel = env.settingsCalls.registered[1].panel
+    panel.scripts.OnShow(panel)
+    eq(checkbox(env).checked, false)
+end)
+
+test("shouldStopFlashingWhenTheHawkExpires", function()
+    local env = oneHawk()
+    env.advance(15.5)
+    env.advance(3)
+    eq(flashing(env), false)
+end)
+
+test("shouldStopFlashingWhenARecastReplacesTheExpiringHawk", function()
+    local env = oneHawk()
+    env.advance(8)
+    env.cast()
+    env.advance(8)
+    eq(flashing(env), true)
+    env.cast()
+    eq(flashing(env), false)
+end)
+
+test("shouldKeepFlashingWhenASecondHawkJoinsTheExpiringOne", function()
+    local env = oneHawk()
+    env.advance(16)
+    env.cast()
+    eq(flashing(env), true)
+end)
+
+test("shouldStopFlashingOnDeath", function()
+    local env = oneHawk()
+    env.advance(16)
+    env.fire("PLAYER_DEAD")
+    eq(flashing(env), false)
+end)
+
+test("shouldStopFlashingWhenHawkLeavesTheButton", function()
+    local env = oneHawk()
+    env.advance(16)
+    env.actions = {}
+    env.fire("ACTIONBAR_SLOT_CHANGED")
+    env.tick()
+    eq(glow(env, env.G.ActionButton1).playing, false)
+end)
+
+test("shouldNotFlashWhenTurnedOff", function()
+    local env = oneHawk(nil, function(e) e.G.HawkCountDB = { flash = false } end)
+    env.advance(16)
+    eq(flashing(env), false)
+    eq(env.display(env.G.ActionButton1), 1)
+end)
+
+test("shouldTurnFlashingOnByDefault", function()
+    local env = login()
+    eq(env.G.HawkCountDB.flash, true)
+    eq(checkbox(env).checked, true)
+end)
+
+test("shouldToggleFlashingFromTheCheckbox", function()
+    local env = oneHawk()
+    env.advance(16)
+    local box = checkbox(env)
+    box:SetChecked(false)
+    box.scripts.OnClick(box)
+    eq(env.G.HawkCountDB.flash, false)
+    eq(flashing(env), false)
+    box:SetChecked(true)
+    box.scripts.OnClick(box)
+    eq(flashing(env), true)
+end)
+
+test("shouldLabelTheFlashCheckbox", function()
+    local env = login({ strings = { ["Flash when expiring"] = "Blinken" } })
+    eq(labels(env)["Blinken"], true)
 end)
 
 print(("%d passed, %d failed"):format(passed, failed))

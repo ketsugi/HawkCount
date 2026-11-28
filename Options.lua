@@ -74,6 +74,17 @@ local function SizeSlider(panel, y)
     return slider
 end
 
+local function FlashCheckbox(panel, y)
+    local box = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    box:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, y)
+    box:SetChecked(ns.GetFlash())
+    box:SetScript("OnClick", function(self) ns.SetFlash(self:GetChecked()) end)
+    local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    label:SetPoint("LEFT", box, "RIGHT", 4, 0)
+    label:SetText(L["Flash when expiring"])
+    return box
+end
+
 function ns.BuildOptions()
     if not (Settings and Settings.RegisterCanvasLayoutCategory and CreateFrame) then return end
     local panel = CreateFrame("Frame")
@@ -89,10 +100,12 @@ function ns.BuildOptions()
     local slider = SizeSlider(panel, -150)
     Label(panel, L["Corner"], -190)
     local cornerDropdown = Dropdown(panel, -210, FillCorners)
+    local flashBox = FlashCheckbox(panel, -250)
 
     panel:SetScript("OnShow", function()
         fontDropdown:GenerateMenu()
         cornerDropdown:GenerateMenu()
+        flashBox:SetChecked(ns.GetFlash())
         if slider then slider:SetValue((select(2, ns.GetStyle()))) end
     end)
 
