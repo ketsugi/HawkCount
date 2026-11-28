@@ -5,6 +5,7 @@
 ## Author: ketsugi
 ## SavedVariables: HawkCountDB
 ## OptionalDeps: LibSharedMedia-3.0
+## X-Curse-Project-ID: 1836788
 
 Core.lua
 HawkCount.lua
