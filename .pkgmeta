@@ -3,4 +3,5 @@ package-as: HawkCount
 ignore:
   - tests
   - README.md
+  - CONTRIBUTING.md
   - .github
