@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: HawkCount
-## Notes: Shows how many Summon Hawks are active on your Summon Hawk action buttons. /hawkcount config for font, size and corner, /hawkcount debug for diagnostics.
+## Notes: Shows how many Summon Hawks are active on your Summon Hawk action buttons. /hawkcount config for font, size, corner and flashing, /hawkcount debug for diagnostics.
 ## Version: 0.5.0
 ## Author: ketsugi
 ## SavedVariables: HawkCountDB

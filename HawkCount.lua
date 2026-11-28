@@ -9,8 +9,10 @@ local overlays = {}
 local hawkButtons = {}
 local dirty = true
 local errored = false
-local db = { size = Core.DEFAULT_SIZE, corner = Core.DEFAULT_CORNER }
+local db = { size = Core.DEFAULT_SIZE, corner = Core.DEFAULT_CORNER, flash = true }
 local FLAGS = "OUTLINE"
+local GLOW_TEXTURE = "Interface\\Buttons\\UI-ActionButton-Border"
+local GLOW_SCALE = 1.7
 
 local function Secret(v)
     return issecretvalue ~= nil and issecretvalue(v)
@@ -163,17 +165,51 @@ function ns.FontChoices()
     return Core.BuildFontList(nil, nil)
 end
 
+local function AddGlow(o)
+    o.glow = o:CreateTexture(nil, "ARTWORK")
+    o.glow:SetPoint("CENTER", o, "CENTER", 0, 0)
+    o.glow:SetTexture(GLOW_TEXTURE)
+    o.glow:SetBlendMode("ADD")
+    o.glow:SetVertexColor(1, 0.3, 0)
+    o.glow:Hide()
+    o.pulse = o.glow:CreateAnimationGroup()
+    local fade = o.pulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0.2)
+    fade:SetDuration(0.4)
+    o.pulse:SetLooping("BOUNCE")
+end
+
 local function Overlay(btn)
     local o = overlays[btn]
     if o then return o end
     o = CreateFrame("Frame", nil, btn)
     o:SetAllPoints(btn)
     o:SetFrameLevel(btn:GetFrameLevel() + 10)
+    AddGlow(o)
     o.text = o:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     ApplyStyle(o.text)
     ApplyCorner(o)
     overlays[btn] = o
     return o
+end
+
+local function SetFlashing(o, on)
+    if o.flashing == on then
+        -- the client may stop an animation behind our back, e.g. when the button is hidden
+        if on and not o.pulse:IsPlaying() then o.pulse:Play() end
+        return
+    end
+    o.flashing = on
+    if on then
+        local size = o:GetParent():GetWidth() * GLOW_SCALE
+        o.glow:SetSize(size, size)
+        o.glow:Show()
+        o.pulse:Play()
+    else
+        o.pulse:Stop()
+        o.glow:Hide()
+    end
 end
 
 local function Discover()
@@ -187,13 +223,17 @@ local function Discover()
     end
     hawkButtons = found
     for btn, o in pairs(overlays) do
-        if not found[btn] then o:Hide() end
+        if not found[btn] then
+            SetFlashing(o, false)
+            o:Hide()
+        end
     end
 end
 
-local function Apply(count)
+local function Apply(count, expiring)
     for btn in pairs(hawkButtons) do
         local o = Overlay(btn)
+        SetFlashing(o, expiring)
         if count > 0 then
             o.text:SetText(count)
             o:Show()
@@ -209,7 +249,17 @@ local function Tick()
         dirty = false
         Discover()
     end
-    Apply(CurrentCount())
+    local count = CurrentCount()
+    Apply(count, db.flash and Core.Expiring(tracker, GetTime()))
+end
+
+function ns.GetFlash()
+    return db.flash
+end
+
+function ns.SetFlash(on)
+    db.flash = on and true or false
+    Tick()
 end
 
 local function MarkDirty()
@@ -233,6 +283,7 @@ events:SetScript("OnEvent", function(_, event, ...)
             db = HawkCountDB
             db.size = Core.ClampSize(db.size)
             db.corner = Core.ValidCorner(db.corner)
+            db.flash = db.flash ~= false
             if ns.BuildOptions then SafeCall(ns.BuildOptions) end
             Restyle()
         elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
@@ -300,6 +351,6 @@ SlashCmdList.HAWKCOUNT = function(input)
     elseif cmd == "config" or cmd == "options" then
         if ns.OpenOptions then SafeCall(ns.OpenOptions) end
     else
-        print(L["HawkCount: shows active Summon Hawks on your Summon Hawk buttons. /hawkcount config for font, size and corner, /hawkcount debug for diagnostics."])
+        print(L["HawkCount: shows active Summon Hawks on your Summon Hawk buttons. /hawkcount config for font, size, corner and flashing, /hawkcount debug for diagnostics."])
     end
 end

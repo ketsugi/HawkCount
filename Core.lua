@@ -7,6 +7,7 @@ ns.Core = Core
 Core.MAX_HAWKS = 2
 Core.DURATION = 18
 Core.GRACE = 1.5
+Core.WARN = 3
 Core.HAWK_IDS = { [1293241] = true, [1293525] = true, [1293526] = true, [1293527] = true }
 
 local HAWK_WORDS = { "hawk", "falke", "faucon", "halcón", "halcon", "falcão", "falcao", "falco", "ястреб", "Ястреб", "매", "鹰", "鷹" }
@@ -44,6 +45,12 @@ end
 function Core.Count(t, now)
     Core.Prune(t, now)
     return #t.exps
+end
+
+-- true when the hawk closest to expiring is within the warning window
+function Core.Expiring(t, now)
+    Core.Prune(t, now)
+    return t.exps[1] ~= nil and t.exps[1] - now <= Core.WARN
 end
 
 function Core.Cast(t, now, duration)
