@@ -5,3 +5,7 @@ ignore:
   - README.md
   - CONTRIBUTING.md
   - .github
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
