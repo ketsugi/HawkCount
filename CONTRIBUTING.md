@@ -23,3 +23,9 @@ To add a language, create `Locales/<locale>.lua` that returns early unless `GetL
 luajit tests/core_test.lua
 luajit tests/smoke_test.lua
 ```
+
+## Changelog and releases
+
+`CHANGELOG.md` is written by hand and uploaded to CurseForge as is. A change that players will notice adds a line to it, in player terms. The newest version goes on top.
+
+To release, set the version heading in `CHANGELOG.md` and `## Version:` in `HawkCount.toc`, merge that, then push a `v<version>` tag on `main`.
